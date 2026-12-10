@@ -207,14 +207,15 @@ const components: Components = {
     const language = languageOf(code)
     const text = code ? textOf(code) : ''
     const command = blockCommand(language, text)
-    if (language === 'mermaid') return <SettledDiagram source={text} code={<pre {...props} />} />
+    const source = text.replace(/\n$/, '')
+    if (language === 'mermaid') return <SettledDiagram source={source} code={<pre {...props} />} />
     return (
       <div className="chat-code">
         <div className="chat-code-header">
           <span className="chat-code-language">{language ?? ''}</span>
           <span className="chat-code-actions">
             {command && <ChatCodeRun command={command} />}
-            <CopyButton text={text.replace(/\n$/, '')} label={t('ChatContextMenu.copyCode')} />
+            <CopyButton text={source} label={t('ChatContextMenu.copyCode')} />
           </span>
         </div>
         <pre className="code__pre" {...props} />

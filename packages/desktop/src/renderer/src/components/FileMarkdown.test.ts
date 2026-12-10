@@ -9,6 +9,17 @@ vi.hoisted(() => {
   vi.stubGlobal('window', { antumi: undefined, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
 })
 
+const { copyText } = vi.hoisted(() => ({ copyText: vi.fn() }))
+vi.mock('./CopyButton', async (importOriginal) => {
+  const { CopyButton } = await importOriginal<typeof import('./CopyButton')>()
+  return {
+    CopyButton: (props: Parameters<typeof CopyButton>[0]) => {
+      copyText(props.text)
+      return createElement(CopyButton, props)
+    }
+  }
+})
+
 const render = (text: string, theme?: string, packs?: readonly MarkdownThemePack[]) => renderToStaticMarkup(createElement(FileMarkdown, {
   text,
   theme,
@@ -81,5 +92,11 @@ describe('Markdown file preview', () => {
     expect(html).toContain('hljs-keyword')
     expect(html.match(/class="code__pre"/g)).toHaveLength(4)
     expect(html.match(/class="copy-button"/g)).toHaveLength(4)
+  })
+
+  it('keeps a trailing blank line in the text copied from Mermaid and regular fences', () => {
+    copyText.mockClear()
+    render('```mermaid\ngraph TD\n  A --> B\n\n```\n\n```text\nhello\n\n```')
+    expect(copyText.mock.calls).toEqual([['graph TD\n  A --> B\n'], ['hello\n']])
   })
 })
