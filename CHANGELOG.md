@@ -6,6 +6,7 @@
 
 ### 改进
 
+- 预览 Markdown 文件时可渲染 Mermaid 图表，代码块上方显示语言并支持一键复制（感谢 @Neverthink-hhf 贡献）。
 - Antumi 中转的安装脚本可换端口：执行前 `export ANTUMI_BRIDGE_PORT=8443`；重新执行脚本升级时保留原来的端口。
 
 ### 修复

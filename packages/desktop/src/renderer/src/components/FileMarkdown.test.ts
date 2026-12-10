@@ -6,7 +6,7 @@ import { MARKDOWN_THEMES } from '../markdown-themes'
 import { MarkdownThemePack } from '../markdown-theme-packs'
 
 vi.hoisted(() => {
-  vi.stubGlobal('window', { antumi: undefined })
+  vi.stubGlobal('window', { antumi: undefined, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
 })
 
 const render = (text: string, theme?: string, packs?: readonly MarkdownThemePack[]) => renderToStaticMarkup(createElement(FileMarkdown, {
@@ -69,5 +69,17 @@ describe('Markdown file preview', () => {
     expect(html).not.toMatch(/<script|<iframe|onerror|javascript:|alert\(/)
     expect(html).not.toContain('src="https://example.com')
     expect(html).toContain('href="https://example.com/badge.png"')
+  })
+
+  it('renders mermaid fences through ChatDiagram and adds a header with copy action to code blocks', () => {
+    const html = render('```mermaid\ngraph TD\n  A --> B\n```\n\n```Mermaid\nsequenceDiagram\n  Alice->>Bob: Hi\n```\n\n```ts\nconst answer = 42\n```\n\n```\nplain text\n```')
+    expect(html.match(/class="chat-code chat-diagram"/g)).toHaveLength(2)
+    expect(html).toContain('<span class="chat-code-language">mermaid</span>')
+    expect(html).toContain('A --&gt; B')
+    expect(html).toContain('<span class="chat-code-language">ts</span>')
+    expect(html).toContain('<span class="chat-code-language"></span>')
+    expect(html).toContain('hljs-keyword')
+    expect(html.match(/class="code__pre"/g)).toHaveLength(4)
+    expect(html.match(/class="copy-button"/g)).toHaveLength(4)
   })
 })
