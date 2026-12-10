@@ -1374,9 +1374,9 @@ void app.whenReady().then(async () => {
     OLD_DAEMON_CHECK_MS
   ).unref()
   app.on('activate', () => {
-    if (!mainWindow) {
-      createWindow()
-    }
+    // A dock click brings the window back as a second launch does, whichever space it was left on;
+    // startup makes the first one.
+    if (mainWindowInitialized && !appQuitting) revealMainWindow()
   })
 })
 
