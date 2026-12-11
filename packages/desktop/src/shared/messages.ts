@@ -1539,6 +1539,8 @@ export const MESSAGES = {
   "labels.chatCatalogSpawnFailed": {"zh": "无法启动", "en": "Could not start it"},
   "labels.chatCatalogTimeout": {"zh": "等待模型列表超时", "en": "Timed out waiting for its models"},
   "labels.chatCatalogEmpty": {"zh": "没有返回可用模型，请检查它的账号或模型配置", "en": "It returned no models; check its account or model settings"},
+  "labels.dshCatalogEmpty": {"zh": "antumi 配置未返回可用模型。Harness 桌面版的专属服务商配置不会自动带入。请检查此配置的服务商和 DeepSeek 凭据，或在会话中选择 Antumi 的模型服务商。", "en": "The antumi profile returned no models. Harness Desktop’s private provider settings are separate. Check this profile’s providers and DeepSeek credentials, or select an Antumi model provider in the conversation."},
+  "labels.dshCatalogNoApiKey": {"zh": "DeepSeek Harness 报告 antumi 配置缺少服务商 API Key。请检查凭据，或在会话中选择 Antumi 的模型服务商。", "en": "DeepSeek Harness reported a missing provider API key in the antumi profile. Check the credentials or select an Antumi model provider in the conversation."},
   "labels.dshRuntimeInstallFailed": {"zh": "DeepSeek Harness 首次准备失败，需要 pnpm 和网络，就绪后重试", "en": "DeepSeek Harness could not prepare; it needs pnpm and a network connection, then try again"},
   "labels.dshRuntimeMissing": {"zh": "Antumi 缺少 DeepSeek Harness 运行时，请重新安装 Antumi", "en": "Antumi is missing the DeepSeek Harness runtime; reinstall Antumi"},
   "SkillsSettingsSection.activationMode": { "zh": "启用方式", "en": "Activation" },
