@@ -1,4 +1,5 @@
 import { parse as parseYaml } from 'yaml'
+import { quotePlainTopLevelValues } from './markdown-frontmatter'
 import {
   AgentKind,
   MAX_CODING_RULE_CONTENT_CHARS,
@@ -530,15 +531,6 @@ function parseFrontmatterYaml(raw: string): unknown {
   } catch {
     return undefined
   }
-}
-
-function quotePlainTopLevelValues(raw: string): string {
-  return raw.split('\n').map((line) => {
-    const match = /^([A-Za-z_][\w-]*):[ \t]+(.*?)\s*$/.exec(line)
-    const value = match?.[2] ?? ''
-    if (!match || !value || /^["'[{|>&*!#]/.test(value)) return line
-    return `${match[1]}: ${JSON.stringify(value)}`
-  }).join('\n')
 }
 
 function splitFrontmatter(text: string): { fields: Record<string, unknown>; body: string; emptyFence: boolean } {

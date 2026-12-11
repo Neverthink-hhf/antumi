@@ -127,6 +127,16 @@ describe('extractFrontmatter', () => {
     expect(unindentedFence.body).toBe('second\n---\nBody')
   })
 
+  it('reads unquoted values that strict YAML rejects, as Claude Code writes them', () => {
+    const doc = '---\nname: reviewer\ndescription: Use this agent when: reviewing. Examples: <example>Context: a diff</example>\n---\n# Body'
+    const result = extractFrontmatter(doc)
+    expect(result.body).toBe('# Body')
+    expect(result.entries).toEqual([
+      { key: 'name', value: { kind: 'text', text: 'reviewer' } },
+      { key: 'description', value: { kind: 'text', text: 'Use this agent when: reviewing. Examples: <example>Context: a diff</example>' } }
+    ])
+  })
+
   it('leaves leading horizontal rules, setext headings, empty blocks, invalid YAML, and oversized headers untouched', () => {
     const hr = '---\n\nkey: value\n---\n'
     const setext = '---\nHeading\n---\n'
