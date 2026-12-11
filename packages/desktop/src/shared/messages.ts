@@ -6524,6 +6524,10 @@ export const MESSAGES = {
     "zh": "图片",
     "en": "Image"
   },
+  "FileMarkdown.frontmatter": {
+    "zh": "文档属性",
+    "en": "Properties"
+  },
   "FileMenu.openInSidebar": {
     "zh": "在侧栏打开",
     "en": "Open in sidebar"

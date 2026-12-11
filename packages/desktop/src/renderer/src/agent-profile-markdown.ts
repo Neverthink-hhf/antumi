@@ -1,4 +1,5 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
+import { quotePlainTopLevelValues } from './markdown-frontmatter'
 import {
   AGENT_KINDS,
   AgentKind,
@@ -91,17 +92,6 @@ function parseFrontmatterYaml(raw: string): unknown {
   } catch {
     return undefined
   }
-}
-
-// Claude Code accepts unquoted top-level values that strict YAML rejects, such as the
-// `description: Use this agent when ... Examples: <example>Context: ...` it writes itself.
-function quotePlainTopLevelValues(raw: string): string {
-  return raw.split('\n').map((line) => {
-    const match = /^([A-Za-z_][\w-]*):[ \t]+(.*?)\s*$/.exec(line)
-    const value = match?.[2] ?? ''
-    if (!match || !value || /^["'[{|>&*!#]/.test(value)) return line
-    return `${match[1]}: ${JSON.stringify(value)}`
-  }).join('\n')
 }
 
 // Parses YAML frontmatter if the document starts with an unindented `---` fence and parses to a
