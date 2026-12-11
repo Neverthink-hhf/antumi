@@ -14100,8 +14100,8 @@ export const MESSAGES = {
     "en": "Installing; Antumi restarts when done…"
   },
   "AppUpdate.restartNote": {
-    "zh": "只重启 Antumi 的窗口，正在运行的 Agent 和终端不受影响。",
-    "en": "Only the Antumi window restarts; running agents and terminals carry on."
+    "zh": "正在运行的 Agent 和终端需要先停止才能安装，停止前会列出它们请你确认。",
+    "en": "Running agents and terminals must stop before installing; you are asked first, with a list of them."
   },
   "AppUpdate.manualMac": {
     "zh": "下载后打开 dmg，把 Antumi 拖进「应用程序」替换旧版本。打开时被拦的话，到 系统设置 → 隐私与安全性 点「仍要打开」。",
@@ -14254,6 +14254,10 @@ export const MESSAGES = {
   "AppUpdate.closeTerminal": {
     "zh": "关闭",
     "en": "Close"
+  },
+  "AppUpdate.sessionsInTheWay": {
+    "zh": "下面的 Agent 或终端还在运行，停止后才能安装。",
+    "en": "These agents or terminals are still running; they must stop before installing."
   },
   "AppUpdate.errorAgentsRunning": {
     "zh": "仍有 Agent 或终端在运行",
