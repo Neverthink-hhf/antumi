@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { CLAUDE_AUTO_COMPACT_MAX, CLAUDE_AUTO_COMPACT_MIN } from '@antumi/protocol'
 import { setChatSettings, useCore } from '../core-store'
 import { t } from '../i18n'
+import { SettingsRow, Toggle } from './SettingsControls'
 
 function WindowInput({ tokens }: { tokens: number | null }) {
   const id = useId()
@@ -32,13 +33,23 @@ function WindowInput({ tokens }: { tokens: number | null }) {
   )
 }
 
-export function ClaudeAutoCompactSettings() {
+export function ClaudeRuntimeSettings() {
   const tokens = useCore((state) => state.chatSettings?.claudeAutoCompactWindow)
-  if (tokens === undefined) return null
+  const userBrowser = useCore((state) => state.chatSettings?.userBrowser)
+  if (tokens === undefined && userBrowser === undefined) return null
   return (
     <details className="agent-cli-details">
       <summary>{t('ClaudeAutoCompactSettings.runtime')}</summary>
-      <WindowInput key={tokens} tokens={tokens} />
+      {tokens !== undefined && <WindowInput key={tokens} tokens={tokens} />}
+      {userBrowser !== undefined && (
+        <SettingsRow
+          label={t('SettingsPage.letClaudeCodeUseYourChrome')}
+          description={t('SettingsPage.useTheClaudeInChromeExtensionToOpen')}
+          control={(labelId) => (
+            <Toggle labelId={labelId} checked={userBrowser} onChange={(next) => void setChatSettings({ userBrowser: next })} />
+          )}
+        />
+      )}
     </details>
   )
 }

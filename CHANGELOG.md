@@ -11,6 +11,7 @@
 
 ### 改进
 
+- 「让 Claude Code 操作你的 Chrome」移到外部智能体的 Claude Code 运行设置。
 - Markdown 文件预览里点击本地图片可放大查看（感谢 @Neverthink-hhf 贡献）。
 - Markdown 文件开头的 YAML 属性在预览里折叠为「文档属性」，不再显示成分隔线和标题（感谢 @Neverthink-hhf 贡献）。
 - Windows 更新时若有 Agent 或终端在运行，更新面板会列出它们，点「停止并安装」即可继续，不再显示为更新失败。

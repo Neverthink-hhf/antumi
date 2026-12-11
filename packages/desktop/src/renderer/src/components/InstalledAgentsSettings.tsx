@@ -14,9 +14,9 @@ import { Segmented, Toggle } from './SettingsControls'
 import { agentReadinessText } from '../agent-readiness-text'
 import { useProviderProbes } from '../provider-probes'
 import { IntegrationHelp } from './IntegrationHelp'
-import { ClaudeAutoCompactSettings } from './ClaudeAutoCompactSettings'
+import { ClaudeRuntimeSettings } from './ClaudeRuntimeSettings'
 
-const agentRunSettings: Partial<Record<AgentKind, typeof ClaudeAutoCompactSettings>> = { claude: ClaudeAutoCompactSettings }
+const agentRunSettings: Partial<Record<AgentKind, typeof ClaudeRuntimeSettings>> = { claude: ClaudeRuntimeSettings }
 
 // Turning one off takes it out of every choice of agent for new work; the last one on stays on.
 function setEnabled(kind: AgentKind, enabled: boolean): void {
