@@ -1539,6 +1539,8 @@ export const MESSAGES = {
   "labels.chatCatalogSpawnFailed": {"zh": "无法启动", "en": "Could not start it"},
   "labels.chatCatalogTimeout": {"zh": "等待模型列表超时", "en": "Timed out waiting for its models"},
   "labels.chatCatalogEmpty": {"zh": "没有返回可用模型，请检查它的账号或模型配置", "en": "It returned no models; check its account or model settings"},
+  "labels.dshCatalogEmpty": {"zh": "antumi 配置未返回可用模型。Harness 桌面版的专属服务商配置不会自动带入。请检查此配置的服务商和 DeepSeek 凭据，或在会话中选择 Antumi 的模型服务商。", "en": "The antumi profile returned no models. Harness Desktop’s private provider settings are separate. Check this profile’s providers and DeepSeek credentials, or select an Antumi model provider in the conversation."},
+  "labels.dshCatalogNoApiKey": {"zh": "DeepSeek Harness 报告 antumi 配置缺少服务商 API Key。请检查凭据，或在会话中选择 Antumi 的模型服务商。", "en": "DeepSeek Harness reported a missing provider API key in the antumi profile. Check the credentials or select an Antumi model provider in the conversation."},
   "labels.dshRuntimeInstallFailed": {"zh": "DeepSeek Harness 首次准备失败，需要 pnpm 和网络，就绪后重试", "en": "DeepSeek Harness could not prepare; it needs pnpm and a network connection, then try again"},
   "labels.dshRuntimeMissing": {"zh": "Antumi 缺少 DeepSeek Harness 运行时，请重新安装 Antumi", "en": "Antumi is missing the DeepSeek Harness runtime; reinstall Antumi"},
   "SkillsSettingsSection.activationMode": { "zh": "启用方式", "en": "Activation" },
@@ -2966,6 +2968,10 @@ export const MESSAGES = {
   "ChatCommandMenu.skills": {
     "zh": "技能",
     "en": "Skills"
+  },
+  "ChatCommandMenu.completeOrClose": {
+    "zh": "{tab} 补全 {esc} 关闭",
+    "en": "{tab} to complete, {esc} to close"
   },
   "ChatCommandMenu.navigateSelectCompleteClose": {
     "zh": "{value1} 选择 {value2} 选用 {value3} 补全 {value4} 关闭",
@@ -6521,6 +6527,10 @@ export const MESSAGES = {
   "FileMarkdown.image": {
     "zh": "图片",
     "en": "Image"
+  },
+  "FileMarkdown.frontmatter": {
+    "zh": "文档属性",
+    "en": "Properties"
   },
   "FileMenu.openInSidebar": {
     "zh": "在侧栏打开",
@@ -14090,8 +14100,8 @@ export const MESSAGES = {
     "en": "Installing; Antumi restarts when done…"
   },
   "AppUpdate.restartNote": {
-    "zh": "只重启 Antumi 的窗口，正在运行的 Agent 和终端不受影响。",
-    "en": "Only the Antumi window restarts; running agents and terminals carry on."
+    "zh": "正在运行的 Agent 和终端需要先停止才能安装，停止前会列出它们请你确认。",
+    "en": "Running agents and terminals must stop before installing; you are asked first, with a list of them."
   },
   "AppUpdate.manualMac": {
     "zh": "下载后打开 dmg，把 Antumi 拖进「应用程序」替换旧版本。打开时被拦的话，到 系统设置 → 隐私与安全性 点「仍要打开」。",
@@ -14205,10 +14215,6 @@ export const MESSAGES = {
     "zh": "停止并安装",
     "en": "Stop and install"
   },
-  "AppUpdate.confirmStop": {
-    "zh": "停止以下进程并安装更新？\n正在执行的操作会被中断，未保存的内容可能丢失。已保存的任务、聊天记录和工作树会保留。\n\n{list}",
-    "en": "Stop these processes and install the update?\nRunning work will be interrupted and unsaved changes may be lost. Saved tasks, chat history and worktrees will be kept.\n\n{list}"
-  },
   "AppUpdate.blockerTask": {
     "zh": "任务：{title}",
     "en": "Task: {title}"
@@ -14220,6 +14226,10 @@ export const MESSAGES = {
   "AppUpdate.daemonUnresponsive": {
     "zh": "未能确认 Antumi 进程管理服务已退出，请重试",
     "en": "could not confirm the Antumi session daemon has exited. Try again"
+  },
+  "AppUpdate.blockerClosed": {
+    "zh": "{label}（已关闭）",
+    "en": "{label} (closed)"
   },
   "AppUpdate.blockerTerminal": {
     "zh": "终端：{title}",
@@ -14244,6 +14254,10 @@ export const MESSAGES = {
   "AppUpdate.closeTerminal": {
     "zh": "关闭",
     "en": "Close"
+  },
+  "AppUpdate.sessionsInTheWay": {
+    "zh": "以下 Agent 或终端还在运行，安装前会停止它们。正在执行的操作会中断，未保存的内容可能丢失；任务、聊天记录和工作树会保留。",
+    "en": "These agents or terminals are still running and will be stopped before installing. Work in progress is interrupted and unsaved changes may be lost; tasks, chat history and worktrees are kept."
   },
   "AppUpdate.errorAgentsRunning": {
     "zh": "仍有 Agent 或终端在运行",
