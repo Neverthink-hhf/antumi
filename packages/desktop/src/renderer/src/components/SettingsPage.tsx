@@ -22,6 +22,7 @@ import { InstalledAgentsSettings } from './InstalledAgentsSettings'
 import { TitleNamingSettings } from './TitleNamingSettings'
 import { AutoArchiveSettings } from './AutoArchiveSettings'
 import { WorktreeCleanSettings } from './WorktreeCleanSettings'
+import { ClaudeAutoCompactSettings } from './ClaudeAutoCompactSettings'
 import { WorktreeRootSettings } from './WorktreeRootSettings'
 import { PullRequestSettings } from './PullRequestSettings'
 import { agentLabel, agoText } from '../labels'
@@ -593,6 +594,7 @@ function ConversationGeneralSettings() {
       <AutoArchiveSettings />
       <WorktreeRootSettings />
       <WorktreeCleanSettings />
+      <ClaudeAutoCompactSettings />
       <PullRequestSettings />
       <TranslationRows />
       <SettingsRow
@@ -1029,7 +1031,8 @@ const CONVERSATION_SECTION: Section = localized(() => ({
     t('SettingsPage.chinese'), t('SettingsPage.english'), 'english', t('SettingsPage.japanese'),
     t('SettingsPage.korean'), t('SettingsPage.autoTranslate'), t('SettingsPage.original'),
     t('SettingsPage.translation'), t('AgentModelPicker.model'), t('SettingsPage.quick'),
-    t('ConversationBranches.commitMessage'), t('DiscussionView.summary'), 'haiku'
+    t('ConversationBranches.commitMessage'), t('DiscussionView.summary'), 'haiku',
+    t('ClaudeAutoCompactSettings.title'), 'Claude', 'context', 'compact', 'token'
   ],
   Icon: ChatIcon,
   Body: ConversationGeneralSettings

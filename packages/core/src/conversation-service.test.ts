@@ -916,6 +916,12 @@ describe('ConversationService', () => {
     expect(daemon.spawns).toHaveLength(0)
   })
 
+  it('hands Claude the configured auto-compaction window', async () => {
+    service.setClaudeAutoCompactWindow(200_000)
+    await service.create('claude', [])
+    expect(daemon.spawns[0]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+  })
+
   it('keeps a Codex thread in its original history directory after changing the setting and restarting core', async () => {
     const native = path.join(root, 'native-codex')
     const isolated = path.join(root, 'agent-homes', 'codex', 'account-default')

@@ -263,6 +263,7 @@ export class ConversationService {
   private promptSuggestions = false
   private userBrowser: boolean | undefined
   private userTodos = true
+  private claudeAutoCompactWindow: number | null = null
   private isolatedHistory: Record<string, boolean> = {}
   private knowledgeBase: KnowledgeBase | null = null
   private readonly worktreesRoot: WorktreeRoots | null
@@ -461,6 +462,11 @@ export class ConversationService {
 
   setUserTodos(enabled: boolean): void {
     this.userTodos = enabled
+  }
+
+  // Read at each start; null leaves Claude Code's own default.
+  setClaudeAutoCompactWindow(tokens: number | null): void {
+    this.claudeAutoCompactWindow = tokens
   }
 
   setIsolatedHistory(enabled: Record<string, boolean>): void {
@@ -2326,6 +2332,7 @@ export class ConversationService {
       ...(this.mcp ? { mcp: launch ? launch.mcp(this.mcp(id), agentStage) : this.mcp(id) } : {}),
       ...(userMcp.length ? { userMcp } : {}),
       ...(this.userBrowser === undefined ? {} : { userBrowser: this.userBrowser }),
+      ...(this.claudeAutoCompactWindow === null ? {} : { claudeAutoCompactWindow: this.claudeAutoCompactWindow }),
       todos: this.userTodos && !current.discussionId && !current.parentConversationId,
       // Delegated sub-conversations still show their own step progress, while group panelists only chat.
       stepProgress: !current.discussionId,

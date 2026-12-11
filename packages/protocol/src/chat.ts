@@ -77,6 +77,10 @@ export const ChatSettings = z.object({
   agentConcurrency: AgentConcurrency.optional(),
   // Whether core records the raw traffic with chat agents (see WireEntry); older cores omit it.
   wireLog: z.boolean().optional(),
+  // Claude Code's automatic compaction window in tokens, for models whose provider does not name
+  // one (a CLI configured outside Antumi, such as through ccswitch): null leaves Claude Code's own
+  // default. Older cores omit it.
+  claudeAutoCompactWindow: z.number().int().min(10_000).max(10_000_000).nullable().optional(),
   // Whether an agent that can may drive the user's own browser, signed in as they are (Claude Code
   // through Claude in Chrome), from its next start. Older cores omit it.
   userBrowser: z.boolean().optional(),

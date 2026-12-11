@@ -21,6 +21,21 @@ describe('Claude permission rules', () => {
   })
 })
 
+describe('Claude auto-compaction', () => {
+  it('takes the configured window when its environment names none', () => {
+    const { env } = claudeCommand({ providerSessionId: null, resume: false, handoffPath: null, extraProjects: [], claudeAutoCompactWindow: 200_000 })
+    expect(env).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' })
+  })
+
+  it('keeps the window an account or provider names', () => {
+    const { env } = claudeCommand({
+      providerSessionId: null, resume: false, handoffPath: null, extraProjects: [], claudeAutoCompactWindow: 200_000,
+      account: { id: 'work', env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' } }
+    })
+    expect(env).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' })
+  })
+})
+
 describe('a locked-down Claude', () => {
   it('starts with Antumi\'s named tools and nothing of its own or the user\'s', () => {
     const { args } = claudeCommand({
