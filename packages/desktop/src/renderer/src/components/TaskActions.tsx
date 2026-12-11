@@ -24,7 +24,7 @@ import {
   type TaskStatus
 } from '@antumi/protocol'
 import { openChatWhileStarting, perform, selectTask, setInspectorOpen, setSchedulesOpen, showTaskChanges, showView, updateTask, useChatOptionsSupported, useCodingRulesEnabled, useConversationRuleSnapshots, useCore, useSchedulesSupported, useTaskCancelSupported, useTaskLaunchSupported, useTaskRedoInPlace, useTaskRowsSupported, useWireLogShown, useWorktreesSupported, type TaskView } from '../core-store'
-import { taskChatMarkdown } from '../task-chat-markdown'
+import { readTaskChatMarkdown } from '../task-chat-markdown'
 import { downloadMarkdown } from '../download-markdown'
 import { performStart } from '../start-report'
 import { summarizeConversationRules } from '../coding-rules-presentation'
@@ -547,6 +547,7 @@ function MoreMenu({ task, chat }: { task: Task; chat: TaskChatExport | null }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const [exporting, setExporting] = useState(false)
+  const exportSupported = useCore((state) => state.rpc?.features.includes('chat-export'))
   const clean = useWorktreeCleaning(task)
   const cancelling = useCancelling(task)
   const pullRequests = usePullRequests(task.id)
@@ -554,9 +555,9 @@ function MoreMenu({ task, chat }: { task: Task; chat: TaskChatExport | null }) {
     close()
     setExporting(true)
     await perform(async (rpc) => {
-      const messages = await rpc.call('conversations.messages', { id })
+      const markdown = await readTaskChatMarkdown(rpc, id, title)
       const member = id === task.conversationId ? '' : `-${shortTaskId(id)}`
-      downloadMarkdown(`task-${shortTaskId(task.id)}${member}.md`, taskChatMarkdown(title, messages))
+      downloadMarkdown(`task-${shortTaskId(task.id)}${member}.md`, markdown)
     })
     setExporting(false)
   }
@@ -583,7 +584,7 @@ function MoreMenu({ task, chat }: { task: Task; chat: TaskChatExport | null }) {
               copyTaskId(task.id)
             }}
           >{tr('TaskActions.copyTaskId', { value1: <span className="menu-item-icon"><CopyIcon /></span>, value2: <span className="menu-item-path mono">{shortTaskId(task.id)}…</span> })}</button>
-          {chat && (
+          {chat && exportSupported && (
             <button type="button" className="menu-item" disabled={exporting} onClick={() => void exportChat(chat)}>
               <span className="menu-item-icon"><DownloadIcon /></span>{t('TaskActions.exportChatMarkdown')}
             </button>
