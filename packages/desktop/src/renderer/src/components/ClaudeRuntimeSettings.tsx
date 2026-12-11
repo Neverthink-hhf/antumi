@@ -1,7 +1,9 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { CLAUDE_AUTO_COMPACT_MAX, CLAUDE_AUTO_COMPACT_MIN } from '@antumi/protocol'
 import { setChatSettings, useCore } from '../core-store'
 import { t } from '../i18n'
+import { useOccludesBrowser } from '../browser-occlusion'
+import { CloseIcon } from './icons'
 import { SettingsRow, Toggle } from './SettingsControls'
 
 function WindowInput({ tokens }: { tokens: number | null }) {
@@ -36,20 +38,49 @@ function WindowInput({ tokens }: { tokens: number | null }) {
 export function ClaudeRuntimeSettings() {
   const tokens = useCore((state) => state.chatSettings?.claudeAutoCompactWindow)
   const userBrowser = useCore((state) => state.chatSettings?.userBrowser)
+  const [open, setOpen] = useState(false)
   if (tokens === undefined && userBrowser === undefined) return null
+  return <>
+    <button type="button" className="button small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      {t('ClaudeAutoCompactSettings.runtime')}
+    </button>
+    {open && <RuntimeDialog tokens={tokens} userBrowser={userBrowser} onClose={() => setOpen(false)} />}
+  </>
+}
+
+function RuntimeDialog({ tokens, userBrowser, onClose }: {
+  tokens: number | null | undefined
+  userBrowser: boolean | undefined
+  onClose: () => void
+}) {
+  useOccludesBrowser()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
   return (
-    <details className="agent-cli-details">
-      <summary>{t('ClaudeAutoCompactSettings.runtime')}</summary>
-      {tokens !== undefined && <WindowInput key={tokens} tokens={tokens} />}
-      {userBrowser !== undefined && (
-        <SettingsRow
-          label={t('SettingsPage.letClaudeCodeUseYourChrome')}
-          description={t('SettingsPage.useTheClaudeInChromeExtensionToOpen')}
-          control={(labelId) => (
-            <Toggle labelId={labelId} checked={userBrowser} onChange={(next) => void setChatSettings({ userBrowser: next })} />
-          )}
-        />
-      )}
-    </details>
+    <dialog ref={dialog} className="modal" aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="modal-body">
+        <header className="modal-header">
+          <h2 id={titleId}>{t('ClaudeAutoCompactSettings.runtimeTitle')}</h2>
+          <button type="button" className="icon-button modal-close" aria-label={t('BackdropPicker.close')} onClick={onClose}><CloseIcon /></button>
+        </header>
+        {tokens !== undefined && <WindowInput key={tokens} tokens={tokens} />}
+        {userBrowser !== undefined && (
+          <SettingsRow
+            label={t('SettingsPage.letClaudeCodeUseYourChrome')}
+            description={t('SettingsPage.useTheClaudeInChromeExtensionToOpen')}
+            control={(labelId) => (
+              <Toggle labelId={labelId} checked={userBrowser} onChange={(next) => void setChatSettings({ userBrowser: next })} />
+            )}
+          />
+        )}
+      </div>
+    </dialog>
   )
 }

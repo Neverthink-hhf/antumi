@@ -260,9 +260,9 @@ function AgentRow({ kind, check, enabled, last }: { kind: AgentKind; check: Envi
         ) : (readiness.state === 'needs-account' || readiness.state === 'needs-provider' || readiness.state === 'unknown-auth' || readiness.state === 'authorize-on-use') && <Fix label={t('InstalledAgentsSettings.signIn')} command={agentDescriptor(kind, getLocale()).environment.signIn} />}
         {backendChoices(kind).length > 0 && <BackendControl kind={kind} active={check.runtime?.active} />}
         <CliMaintenance kind={kind} check={check} />
-        {RunSettings && enabled && !check.requiresStandaloneCli && <RunSettings />}
       </div>
       <div className="settings-row-control">
+        {RunSettings && !check.requiresStandaloneCli && <RunSettings />}
         <Toggle
           labelId={labelId}
           checked={enabled}
