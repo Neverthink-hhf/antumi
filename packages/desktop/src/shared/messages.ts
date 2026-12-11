@@ -11022,6 +11022,12 @@ export const MESSAGES = {
     "zh": "这个任务的 worktree",
     "en": "This task's worktree"
   },
+  "TaskActions.exportChatMarkdown": {"zh": "导出对话为 Markdown", "en": "Export chat as Markdown"},
+  "TaskActions.exportedPlan": {"zh": "计划", "en": "Plan"},
+  "TaskActions.chatChangedDuringExport": {"zh": "对话记录在导出时发生变化，请重试。", "en": "The chat changed during export. Try again."},
+  "TaskActions.exportedImages": {"zh": "（附了 {count} 张图片）", "en": "(Attached images: {count})"},
+  "TaskActions.incompleteTurn": {"zh": "回合未完成", "en": "Incomplete turn"},
+  "TaskActions.noMessagesToExport": {"zh": "这段对话还没有可导出的消息。", "en": "This chat has no messages to export yet."},
   "TaskActions.copyTaskId": {
     "zh": "{value1}复制任务 id{value2}",
     "en": "{value1}Copy task ID{value2}"
