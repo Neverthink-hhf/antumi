@@ -63,7 +63,7 @@ export function NewTaskDialog() {
   const profiles = sourceDraft ? [] : offered
   const [profileId, setProfileId] = useState<string | null>(sourceDraft ? null : draft?.profileId ?? null)
   const [dependsOn, setDependsOn] = useState<string[]>(() => proposal?.dependsOn?.filter((id) => tasks[id]) ?? [])
-  const [details, setDetails] = useState(proposal?.details ?? '')
+  const [details, setDetails] = useState(proposal?.details ?? draft?.details ?? '')
   // The details editor holds its own text; a new key starts it empty for the next task.
   const [detailsKey, setDetailsKey] = useState(0)
   const [images, setImages] = useState<TaskImage[]>([])
