@@ -14,6 +14,9 @@ import { Segmented, Toggle } from './SettingsControls'
 import { agentReadinessText } from '../agent-readiness-text'
 import { useProviderProbes } from '../provider-probes'
 import { IntegrationHelp } from './IntegrationHelp'
+import { ClaudeAutoCompactSettings } from './ClaudeAutoCompactSettings'
+
+const agentRunSettings: Partial<Record<AgentKind, typeof ClaudeAutoCompactSettings>> = { claude: ClaudeAutoCompactSettings }
 
 // Turning one off takes it out of every choice of agent for new work; the last one on stays on.
 function setEnabled(kind: AgentKind, enabled: boolean): void {
@@ -221,6 +224,7 @@ function AgentRow({ kind, check, enabled, last }: { kind: AgentKind; check: Envi
     const cli = s.agentCli[kind]
     return cli?.path === check.path ? cli.currentVersion : null
   })
+  const RunSettings = agentRunSettings[kind]
   const version = check.requiresStandaloneCli ? null : currentVersion ?? check.version ?? (check.status === 'unknown' ? t('InstalledAgentsSettings.versionUnknown') : null)
   return (
     <div className="settings-row agent-row" data-off={!enabled || undefined}>
@@ -256,6 +260,7 @@ function AgentRow({ kind, check, enabled, last }: { kind: AgentKind; check: Envi
         ) : (readiness.state === 'needs-account' || readiness.state === 'needs-provider' || readiness.state === 'unknown-auth' || readiness.state === 'authorize-on-use') && <Fix label={t('InstalledAgentsSettings.signIn')} command={agentDescriptor(kind, getLocale()).environment.signIn} />}
         {backendChoices(kind).length > 0 && <BackendControl kind={kind} active={check.runtime?.active} />}
         <CliMaintenance kind={kind} check={check} />
+        {RunSettings && enabled && !check.requiresStandaloneCli && <RunSettings />}
       </div>
       <div className="settings-row-control">
         <Toggle
