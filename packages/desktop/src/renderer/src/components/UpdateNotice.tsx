@@ -68,7 +68,7 @@ function InstallBlockers({ blockers }: { blockers: UpdateState['blockers'] }) {
   const tasks = useCore((s) => s.tasks)
   if (blockers.length === 0) return null
   const rows = blockers.map((blocker) => describeBlocker(blocker, { terminals, conversations, tasks }))
-  return <>
+  return (
     <ul className="update-blockers">
       {rows.map(({ sessionId, label, terminal, conversation }) => <li key={sessionId}>
         <span className="update-blocker-label">{label}</span>
@@ -78,8 +78,7 @@ function InstallBlockers({ blockers }: { blockers: UpdateState['blockers'] }) {
         </> : conversation && <button type="button" className="button" onClick={() => selectConversation(conversation.id)}>{t('AppUpdate.open')}</button>}
       </li>)}
     </ul>
-    {canStopForInstall() && <button type="button" className="button danger" onClick={() => void stopAndInstall(blockers)}>{t('AppUpdate.stopAndInstall')}</button>}
-  </>
+  )
 }
 
 // What can be done about the newer version: install it in place where main can, else fetch the
@@ -98,11 +97,12 @@ export function UpdateActions({ state, onSkip }: { state: UpdateState; onSkip?: 
   }
   if (state.status === 'installing') return <div className="update-progress" role="status">{t('AppUpdate.installing')}</div>
   const failedInstall = state.status === 'error' && state.canInstall
+  const blocked = state.status === 'error' && state.error === 'agents-running'
   return (
     <>
       {state.status === 'ready' && state.automatic && <p className="update-hint" role="status">{t('AppUpdate.installOnNextLaunch')}</p>}
       {/* Sessions in the way are a question for the user, not a failure to report. */}
-      {state.error === 'agents-running' && state.status === 'error' ? <p className="update-hint">{t('AppUpdate.sessionsInTheWay')}</p>
+      {blocked ? <p className="update-hint">{t('AppUpdate.sessionsInTheWay')}</p>
         : state.error && state.status === 'error' && <p className="update-error">{t('AppUpdate.failed', { reason: updateErrorText(state.error) })}<SupportActions error={updateErrorText(state.error)} /></p>}
       {state.status === 'error' && <InstallBlockers blockers={state.blockers} />}
       {!state.canInstall && <p className="update-hint">{isMac() ? t('AppUpdate.manualMac') : t('AppUpdate.manualWindows')}</p>}
@@ -115,7 +115,8 @@ export function UpdateActions({ state, onSkip }: { state: UpdateState; onSkip?: 
         <a className="button" href={latest.page} target="_blank" rel="noreferrer">{t('AppUpdate.releasePage')}</a>
         {onSkip && <button type="button" className="button update-skip" onClick={onSkip}>{t('AppUpdate.skipVersion')}</button>}
       </div>
-      {state.canInstall && <p className="update-hint">{isMac() ? t('AppUpdate.restartNote') : t('AppUpdate.restartNoteWindows')}</p>}
+      {/* Once sessions are named above, the note would say the same again. */}
+      {state.canInstall && !blocked && <p className="update-hint">{isMac() ? t('AppUpdate.restartNote') : t('AppUpdate.restartNoteWindows')}</p>}
     </>
   )
 }
