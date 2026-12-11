@@ -8,13 +8,6 @@ import { CLAUDE_MODE_NAMES } from './claude-stream'
 // Claude splits these lists on commas, so a path with one in it is left out rather than garbled.
 const usable = (paths: readonly string[]) => paths.filter((file) => !file.includes(','))
 
-// A model provider may name Claude Code's compaction window itself; otherwise the user's setting
-// fills it in, for a CLI configured outside Antumi whose model it does not know.
-function withAutoCompact(launch: AgentLaunch, env: Record<string, string> | undefined): Record<string, string> | undefined {
-  if (launch.claudeAutoCompactWindow == null || env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW !== undefined) return env
-  return { ...env, CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(launch.claudeAutoCompactWindow) }
-}
-
 // An absolute path as Claude's permission rules match it, or null. Claude normalises a Windows path
 // to POSIX form first (C:\Users becomes /c/Users); a network path it never pre-approves anyway.
 export function claudeRulePath(file: string): string | null {
@@ -61,7 +54,7 @@ function lockedCommand(launch: AgentLaunch, lockdown: NonNullable<AgentLaunch['l
   const model = provider && preferred.model
     ? claudeLaunchModelId(preferred.model)
     : preferred.model ?? (providerDefault ? claudeModelId(providerDefault) : undefined)
-  const env = withAutoCompact(launch, provider ? claudeProviderEnv(provider) : launch.account?.env)
+  const env = provider ? claudeProviderEnv(provider) : launch.account?.env
   const servers = mcp ? { [RESERVED_MCP_SERVER_NAME]: { type: 'stdio', command: mcp.command, args: mcp.args, ...(mcp.env ? { env: mcp.env } : {}) } } : {}
   return { command: 'claude', ...(env ? { env } : {}), args: [
     '-p', '--verbose', '--output-format', 'stream-json', '--input-format', 'stream-json',
@@ -122,7 +115,12 @@ export function claudeCommand(launch: AgentLaunch): AgentCommand {
     : preferred.model ?? (providerDefault ? claudeModelId(providerDefault) : undefined)
   // A provider is reached with a key, not an account: it takes the place of one. Checkpoints of
   // the files it edits let an edited message put them back (rewind_files).
-  const env = { ...(withAutoCompact(launch, provider ? claudeProviderEnv(provider) : launch.account?.env) ?? {}), CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' }
+  const localWindow = provider || launch.account ? undefined : launch.claudeAutoCompactWindow
+  const env = {
+    ...(provider ? claudeProviderEnv(provider) : launch.account?.env),
+    ...(localWindow === undefined ? {} : { CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(localWindow) }),
+    CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true'
+  }
   return { command: 'claude', env, args: [
     '-p', '--verbose', '--output-format', 'stream-json', '--input-format', 'stream-json',
     '--include-partial-messages', '--permission-prompt-tool', 'stdio',

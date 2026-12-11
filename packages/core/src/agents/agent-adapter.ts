@@ -38,8 +38,7 @@ export type AgentLaunch = {
   userMcp?: readonly AgentMcpServer[]
   // Whether it may drive the user's own browser, for an agent that can; unset leaves its own default.
   userBrowser?: boolean
-  // Claude Code's automatic compaction window in tokens, where its provider names none. Unset
-  // leaves the CLI's own default.
+  // Claude Code's custom compaction window for conversations using the local configuration.
   claudeAutoCompactWindow?: number
   // Whether Antumi's tools for the user's to-dos come along, and the note on when to use them; unset is on.
   todos?: boolean

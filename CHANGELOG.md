@@ -43,7 +43,7 @@
 - 预览 Markdown 文件时可渲染 Mermaid 图表，代码块可一键复制（感谢 @Neverthink-hhf 贡献）。
 - 手机端按配对电脑分别记住「会话」和「任务」的项目筛选（感谢 @songzhuozhu 贡献）。
 - 手机端切换底部标签不再卡顿，返回列表时转圈不再从头开始（感谢 @singleton-altman 贡献）。
-- 设置 → 会话可设置 Claude Code 的自动压缩窗口，第三方中转或未识别模型的长会话不再无限增长（感谢 @Tong-bit-art 贡献）。
+- 外部智能体设置可为沿用本机配置的 Claude Code 会话自定义自动压缩窗口（感谢 @Tong-bit-art 贡献）。
 
 ### 修复
 

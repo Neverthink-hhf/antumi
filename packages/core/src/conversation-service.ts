@@ -2332,7 +2332,7 @@ export class ConversationService {
       ...(this.mcp ? { mcp: launch ? launch.mcp(this.mcp(id), agentStage) : this.mcp(id) } : {}),
       ...(userMcp.length ? { userMcp } : {}),
       ...(this.userBrowser === undefined ? {} : { userBrowser: this.userBrowser }),
-      ...(this.claudeAutoCompactWindow === null ? {} : { claudeAutoCompactWindow: this.claudeAutoCompactWindow }),
+      ...(!current.channel && this.claudeAutoCompactWindow !== null ? { claudeAutoCompactWindow: this.claudeAutoCompactWindow } : {}),
       todos: this.userTodos && !current.discussionId && !current.parentConversationId,
       // Delegated sub-conversations still show their own step progress, while group panelists only chat.
       stepProgress: !current.discussionId,

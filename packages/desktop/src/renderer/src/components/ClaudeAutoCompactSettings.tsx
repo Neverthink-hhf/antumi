@@ -1,58 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useId, useState } from 'react'
+import { CLAUDE_AUTO_COMPACT_MAX, CLAUDE_AUTO_COMPACT_MIN } from '@antumi/protocol'
 import { setChatSettings, useCore } from '../core-store'
 import { t } from '../i18n'
-import { SettingsRow, Toggle } from './SettingsControls'
 
-// Claude Code infers a window for a model it does not know, which a CLI configured outside Antumi
-// (ccswitch, say) can leave at 1M. An explicit window lets long chats compact before they grow that far.
-const DEFAULT_WINDOW = 200_000
-const MIN_WINDOW = 10_000
-const MAX_WINDOW = 10_000_000
+function WindowInput({ tokens }: { tokens: number | null }) {
+  const id = useId()
+  const saved = tokens === null ? '' : String(tokens)
+  const [draft, setDraft] = useState(saved)
+  const [saving, setSaving] = useState(false)
+  return (
+    <form className="agent-install-actions" onSubmit={async (event) => {
+      event.preventDefault()
+      if (saving || draft === saved) return
+      setSaving(true)
+      try {
+        await setChatSettings({ claudeAutoCompactWindow: draft === '' ? null : Number(draft) })
+      } finally {
+        setSaving(false)
+      }
+    }}>
+      <label className="settings-number">
+        <span>{t('ClaudeAutoCompactSettings.window')}</span>
+        <input className="input" type="number" min={CLAUDE_AUTO_COMPACT_MIN} max={CLAUDE_AUTO_COMPACT_MAX}
+          step={1} placeholder="200000" aria-describedby={id} disabled={saving} value={draft}
+          onChange={(event) => setDraft(event.target.value)} />
+        <span>tokens</span>
+      </label>
+      <button type="submit" className="button" disabled={saving || draft === saved}>{t('ChatCommandSettings.save', { value1: '' })}</button>
+      <p className="settings-row-description" id={id}>{t('ClaudeAutoCompactSettings.description')}</p>
+    </form>
+  )
+}
 
 export function ClaudeAutoCompactSettings() {
   const tokens = useCore((state) => state.chatSettings?.claudeAutoCompactWindow)
-  const [draft, setDraft] = useState('')
-  const [invalid, setInvalid] = useState(false)
-  useEffect(() => {
-    setDraft(tokens == null ? '' : String(tokens))
-    setInvalid(false)
-  }, [tokens])
-  // An older core keeps no window.
   if (tokens === undefined) return null
-  const commit = () => {
-    if (tokens === null) return
-    const next = Number(draft)
-    if (!Number.isInteger(next) || next < MIN_WINDOW || next > MAX_WINDOW) {
-      setInvalid(true)
-      return
-    }
-    setInvalid(false)
-    if (next !== tokens) void setChatSettings({ claudeAutoCompactWindow: next })
-  }
-  return <>
-    <SettingsRow
-      label={t('ClaudeAutoCompactSettings.title')}
-      description={t('ClaudeAutoCompactSettings.description')}
-      control={(labelId) => (
-        <Toggle labelId={labelId} checked={tokens !== null} onChange={(on) => void setChatSettings({ claudeAutoCompactWindow: on ? DEFAULT_WINDOW : null })} />
-      )}
-    />
-    {tokens !== null && (
-      <SettingsRow
-        label={t('ClaudeAutoCompactSettings.window')}
-        description={t('ClaudeAutoCompactSettings.windowDescription')}
-        control={(labelId) => (
-          <span className="settings-number">
-            <input className="input" type="number" min={MIN_WINDOW} max={MAX_WINDOW} step={1000} inputMode="numeric"
-              aria-labelledby={labelId} aria-invalid={invalid || undefined} value={draft}
-              onChange={(event) => { setDraft(event.target.value); setInvalid(false) }}
-              onBlur={commit}
-              onKeyDown={(event) => { if (event.key === 'Enter') commit() }} />
-            <span>{t('ClaudeAutoCompactSettings.tokens')}</span>
-          </span>
-        )}
-      />
-    )}
-    {invalid && <p className="settings-row-description" role="alert">{t('ClaudeAutoCompactSettings.invalid', { min: MIN_WINDOW.toLocaleString(), max: MAX_WINDOW.toLocaleString() })}</p>}
-  </>
+  return (
+    <details className="agent-cli-details">
+      <summary>{t('ClaudeAutoCompactSettings.runtime')}</summary>
+      <WindowInput key={tokens} tokens={tokens} />
+    </details>
+  )
 }

@@ -22,7 +22,6 @@ import { InstalledAgentsSettings } from './InstalledAgentsSettings'
 import { TitleNamingSettings } from './TitleNamingSettings'
 import { AutoArchiveSettings } from './AutoArchiveSettings'
 import { WorktreeCleanSettings } from './WorktreeCleanSettings'
-import { ClaudeAutoCompactSettings } from './ClaudeAutoCompactSettings'
 import { WorktreeRootSettings } from './WorktreeRootSettings'
 import { PullRequestSettings } from './PullRequestSettings'
 import { agentLabel, agoText } from '../labels'
@@ -594,7 +593,6 @@ function ConversationGeneralSettings() {
       <AutoArchiveSettings />
       <WorktreeRootSettings />
       <WorktreeCleanSettings />
-      <ClaudeAutoCompactSettings />
       <PullRequestSettings />
       <TranslationRows />
       <SettingsRow
@@ -919,7 +917,7 @@ const SECTIONS: readonly Section[] = localized(() => ([
     group: t('AgentProfiles.title'),
     title: t('SettingsPage.localAgents'),
     description: t('SettingsPage.installationSignInAndDefaultsForAgentExecution'),
-    keywords: ['agent', '本机 Agent', 'Local Agents', '编程智能体', 'coding agents', t('ConversationList.agent'), t('SettingsPage.local'), t('InstalledAgentsSettings.installed'), t('AgentPicker.notInstalled'), t('SettingsPage.install'), t('SettingsPage.signIn'), t('SettingsPage.version'), t('SettingsPage.scan'), t('SettingsPage.environment'), t('SettingsPage.check'), 'path', t('SettingsPage.notFound'), t('RoutinesSection.enable'), t('SettingsPage.disable'), ...AGENT_KINDS],
+    keywords: ['agent', '本机 Agent', 'Local Agents', '编程智能体', 'coding agents', t('ConversationList.agent'), t('SettingsPage.local'), t('InstalledAgentsSettings.installed'), t('AgentPicker.notInstalled'), t('SettingsPage.install'), t('SettingsPage.signIn'), t('SettingsPage.version'), t('SettingsPage.scan'), t('SettingsPage.environment'), t('SettingsPage.check'), 'path', t('SettingsPage.notFound'), t('RoutinesSection.enable'), t('SettingsPage.disable'), t('ClaudeAutoCompactSettings.window'), 'auto-compaction', ...AGENT_KINDS],
     Icon: RobotIcon,
     Body: AgentSettings,
     grouped: true
@@ -1031,8 +1029,7 @@ const CONVERSATION_SECTION: Section = localized(() => ({
     t('SettingsPage.chinese'), t('SettingsPage.english'), 'english', t('SettingsPage.japanese'),
     t('SettingsPage.korean'), t('SettingsPage.autoTranslate'), t('SettingsPage.original'),
     t('SettingsPage.translation'), t('AgentModelPicker.model'), t('SettingsPage.quick'),
-    t('ConversationBranches.commitMessage'), t('DiscussionView.summary'), 'haiku',
-    t('ClaudeAutoCompactSettings.title'), 'Claude', 'context', 'compact', 'token'
+    t('ConversationBranches.commitMessage'), t('DiscussionView.summary'), 'haiku'
   ],
   Icon: ChatIcon,
   Body: ConversationGeneralSettings

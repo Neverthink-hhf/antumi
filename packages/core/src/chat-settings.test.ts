@@ -87,10 +87,12 @@ describe('ChatSettingsStore', () => {
     expect((await new ChatSettingsStore(file, () => {}).load()).claudeAutoCompactWindow).toBe(200_000)
     await store.update({ claudeAutoCompactWindow: null })
     expect((await new ChatSettingsStore(file, () => {}).load()).claudeAutoCompactWindow).toBeNull()
-    expect(() => ChatSettings.partial().parse({ claudeAutoCompactWindow: 1 })).toThrow()
+    expect(() => ChatSettings.partial().parse({ claudeAutoCompactWindow: 99_999 })).toThrow()
+    expect(ChatSettings.partial().parse({ claudeAutoCompactWindow: 100_000 })).toEqual({ claudeAutoCompactWindow: 100_000 })
   })
 
-  it('defaults new conversation permission mode to null, persists a picked mode, and resets back to null', async () => {    const store = new ChatSettingsStore(file, () => {})
+  it('defaults new conversation permission mode to null, persists a picked mode, and resets back to null', async () => {
+    const store = new ChatSettingsStore(file, () => {})
     expect((await store.load()).defaultPermissionMode).toBeNull()
     await store.update({ defaultPermissionMode: 'plan' })
     await store.update({ promptSuggestions: false })

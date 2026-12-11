@@ -22,17 +22,18 @@ describe('Claude permission rules', () => {
 })
 
 describe('Claude auto-compaction', () => {
-  it('takes the configured window when its environment names none', () => {
-    const { env } = claudeCommand({ providerSessionId: null, resume: false, handoffPath: null, extraProjects: [], claudeAutoCompactWindow: 200_000 })
-    expect(env).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' })
+  const local = { providerSessionId: null, resume: false, handoffPath: null, extraProjects: [] }
+
+  it('leaves the window to Claude by default and applies a custom window for local configurations', () => {
+    expect(claudeCommand(local).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
+    expect(claudeCommand({ ...local, claudeAutoCompactWindow: 200_000 }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
   })
 
-  it('keeps the window an account or provider names', () => {
-    const { env } = claudeCommand({
-      providerSessionId: null, resume: false, handoffPath: null, extraProjects: [], claudeAutoCompactWindow: 200_000,
-      account: { id: 'work', env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' } }
-    })
-    expect(env).toMatchObject({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' })
+  it('leaves the window to the account or locked-down launch', () => {
+    const configured = { ...local, claudeAutoCompactWindow: 200_000 }
+    const account = { id: 'work', env: { CLAUDE_CONFIG_DIR: '/claude/work' } }
+    expect(claudeCommand({ ...configured, account }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
+    expect(claudeCommand({ ...configured, lockdown: { tools: [] } }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
   })
 })
 
