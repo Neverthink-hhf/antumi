@@ -1104,6 +1104,8 @@ export const MESSAGES = {
   "AgentProfiles.noSearchMatches": {"zh": "没有匹配「{query}」的智能体。", "en": "No agents match “{query}”."},
   "ListSearch.byNameOrDescription": {"zh": "按名称或描述搜索", "en": "Search by name or description"},
   "AgentProfiles.role": {"zh": "智能体", "en": "Agent"},
+  "AgentProfiles.speed": {"zh": "速度档", "en": "Speed"},
+  "AgentProfiles.defaultSpeed": {"zh": "跟随默认", "en": "Follow default"},
   "AgentProfiles.configure": {"zh": "配置智能体", "en": "Configure agent"},
   "AgentProfiles.description": {"zh": "保存指令、模型与工具配置，直接聊天、加入团队或接受委派。", "en": "Save instructions, models and tools for conversations, teams and delegated work."},
   "AgentProfiles.create": {"zh": "新建智能体", "en": "New agent"},
@@ -14100,8 +14102,8 @@ export const MESSAGES = {
     "en": "Installing; Antumi restarts when done…"
   },
   "AppUpdate.restartNote": {
-    "zh": "只重启 Antumi 的窗口，正在运行的 Agent 和终端不受影响。",
-    "en": "Only the Antumi window restarts; running agents and terminals carry on."
+    "zh": "正在运行的 Agent 和终端需要先停止才能安装，停止前会列出它们请你确认。",
+    "en": "Running agents and terminals must stop before installing; you are asked first, with a list of them."
   },
   "AppUpdate.manualMac": {
     "zh": "下载后打开 dmg，把 Antumi 拖进「应用程序」替换旧版本。打开时被拦的话，到 系统设置 → 隐私与安全性 点「仍要打开」。",
@@ -14215,10 +14217,6 @@ export const MESSAGES = {
     "zh": "停止并安装",
     "en": "Stop and install"
   },
-  "AppUpdate.confirmStop": {
-    "zh": "停止以下进程并安装更新？\n正在执行的操作会被中断，未保存的内容可能丢失。已保存的任务、聊天记录和工作树会保留。\n\n{list}",
-    "en": "Stop these processes and install the update?\nRunning work will be interrupted and unsaved changes may be lost. Saved tasks, chat history and worktrees will be kept.\n\n{list}"
-  },
   "AppUpdate.blockerTask": {
     "zh": "任务：{title}",
     "en": "Task: {title}"
@@ -14230,6 +14228,10 @@ export const MESSAGES = {
   "AppUpdate.daemonUnresponsive": {
     "zh": "未能确认 Antumi 进程管理服务已退出，请重试",
     "en": "could not confirm the Antumi session daemon has exited. Try again"
+  },
+  "AppUpdate.blockerClosed": {
+    "zh": "{label}（已关闭）",
+    "en": "{label} (closed)"
   },
   "AppUpdate.blockerTerminal": {
     "zh": "终端：{title}",
@@ -14254,6 +14256,10 @@ export const MESSAGES = {
   "AppUpdate.closeTerminal": {
     "zh": "关闭",
     "en": "Close"
+  },
+  "AppUpdate.sessionsInTheWay": {
+    "zh": "以下 Agent 或终端还在运行，安装前会停止它们。正在执行的操作会中断，未保存的内容可能丢失；任务、聊天记录和工作树会保留。",
+    "en": "These agents or terminals are still running and will be stopped before installing. Work in progress is interrupted and unsaved changes may be lost; tasks, chat history and worktrees are kept."
   },
   "AppUpdate.errorAgentsRunning": {
     "zh": "仍有 Agent 或终端在运行",
@@ -15070,6 +15076,10 @@ export const MESSAGES = {
   "labels.conversationInUseArchiveOrDeleteBeforeCleaning": {"zh": "会话还在使用，归档或删除会话后才能清理它的 worktree", "en": "The conversation is still in use. Archive or delete it before cleaning its worktree"},
   "BranchHolder.heldByArchivedConversationCleanable": {"zh": "「{branch}」仍被已归档会话「{title}」的 worktree 占用。清理那个 worktree 就能释放这个分支，分支和提交都保留，之后取出那个会话会重新建好。", "en": "{branch} is still checked out in the worktree of archived “{title}”. Cleaning up that worktree frees the branch; the branch and its commits stay, and unarchiving the conversation lays it out again."},
   "BranchHolder.cleanAndSwitch": {"zh": "清理那个 worktree 并切换", "en": "Clean up that worktree and switch"},
+  "ClaudeAutoCompactSettings.runtime": {"zh": "运行设置", "en": "Runtime settings"},
+  "ClaudeAutoCompactSettings.runtimeTitle": {"zh": "Claude Code 运行设置", "en": "Claude Code runtime settings"},
+  "ClaudeAutoCompactSettings.window": {"zh": "自动压缩窗口", "en": "Auto-compaction window"},
+  "ClaudeAutoCompactSettings.description": {"zh": "留空沿用 Claude Code 设置。填写后为使用本机配置的会话指定压缩窗口，优先于 Claude Code 保存的窗口，在下次启动进程时生效。", "en": "Leave blank to use Claude Code’s settings. A custom window takes precedence over Claude Code’s saved window for conversations using the local configuration, starting with the next process launch."},
   "WorktreeCleanSettings.cleanUpUnusedWorktrees": {"zh": "自动清理用不上的 worktree", "en": "Clean up unused worktrees automatically"},
   "WorktreeCleanSettings.description": {"zh": "已归档、已删除的会话和已删除任务的 worktree，到期后自动清理。有未提交的改动、只在那里的提交，或你自己放的被忽略文件时会保留。分支始终保留。", "en": "Worktrees of archived or deleted conversations and of deleted tasks are cleaned up once due. One with uncommitted changes, commits found nowhere else, or ignored files of your own is kept. Branches always stay."},
   "WorktreeCleanSettings.after": {"zh": "清理时间", "en": "Clean up after"},

@@ -916,6 +916,15 @@ describe('ConversationService', () => {
     expect(daemon.spawns).toHaveLength(0)
   })
 
+  it('hands Claude the configured auto-compaction window', async () => {
+    service.setClaudeAutoCompactWindow(200_000)
+    await service.create('claude', [])
+    expect(daemon.spawns[0]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+    service.setClaudeAutoCompactWindow(null)
+    await service.create('claude', [])
+    expect(daemon.spawns[1]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
+  })
+
   it('keeps a Codex thread in its original history directory after changing the setting and restarting core', async () => {
     const native = path.join(root, 'native-codex')
     const isolated = path.join(root, 'agent-homes', 'codex', 'account-default')
@@ -3988,6 +3997,21 @@ describe('ConversationService', () => {
       expect(service.chatCatalogProblem('dsh')).toBeNull()
       expect(await service.chatCatalog('dsh')).toEqual(fresh)
     } finally { catalog.mockRestore() }
+  })
+
+  it('lists Codex models again for another active account', async () => {
+    const listed = (id: string) => ({ models: [{ id, label: id, description: null, efforts: [], isDefault: true, serviceTiers: [] }] })
+    let active = 'default'
+    service.setAccounts({ launch: async () => null, activeOf: () => active, exists: () => true })
+    const catalog = vi.fn().mockResolvedValueOnce(listed('first')).mockResolvedValueOnce(listed('second'))
+    codex.catalog = catalog
+    try {
+      expect((await service.chatCatalog('codex'))?.models[0]?.id).toBe('first')
+      expect((await service.chatCatalog('codex'))?.models[0]?.id).toBe('first')
+      active = 'work'
+      expect((await service.chatCatalog('codex'))?.models[0]?.id).toBe('second')
+      expect(catalog).toHaveBeenCalledTimes(2)
+    } finally { delete codex.catalog }
   })
 
   it('re-probes the whole OpenCode catalog when local config files change at runtime or after a restart', async () => {

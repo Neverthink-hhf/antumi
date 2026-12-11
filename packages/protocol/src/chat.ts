@@ -53,6 +53,9 @@ export const DisabledAgents = z.array(z.string()).transform((agents) => agents.f
 // promptSuggestions: after each turn the agent predicts the user's next message (Claude Code only).
 // unattendedMode: see UnattendedMode; always bypass from a core that no longer keeps runs careful,
 // and left out by older cores.
+export const CLAUDE_AUTO_COMPACT_MIN = 100_000
+export const CLAUDE_AUTO_COMPACT_MAX = 10_000_000
+
 export const ChatSettings = z.object({
   agentProxy: AgentProxySettings.optional(),
   promptSuggestions: z.boolean(),
@@ -77,6 +80,8 @@ export const ChatSettings = z.object({
   agentConcurrency: AgentConcurrency.optional(),
   // Whether core records the raw traffic with chat agents (see WireEntry); older cores omit it.
   wireLog: z.boolean().optional(),
+  // For conversations using Claude Code's local configuration. Null leaves the CLI in charge.
+  claudeAutoCompactWindow: z.number().int().min(CLAUDE_AUTO_COMPACT_MIN).max(CLAUDE_AUTO_COMPACT_MAX).nullable().optional(),
   // Whether an agent that can may drive the user's own browser, signed in as they are (Claude Code
   // through Claude in Chrome), from its next start. Older cores omit it.
   userBrowser: z.boolean().optional(),
@@ -192,6 +197,9 @@ export const ChatTodo = z.object({
 })
 export type ChatTodo = z.infer<typeof ChatTodo>
 
+export const ChatServiceTierId = z.string().trim().min(1).max(100)
+export const ChatServiceTier = z.object({ id: ChatServiceTierId, name: z.string(), description: z.string() })
+
 export const ChatModel = z.object({
   id: z.string(),
   label: z.string(),
@@ -199,6 +207,8 @@ export const ChatModel = z.object({
   // The reasoning efforts it takes, in the agent's own words; empty when it takes none.
   efforts: z.array(z.string()),
   isDefault: z.boolean(),
+  // Codex's advertised speed tiers. An empty list means Standard is the only choice.
+  serviceTiers: z.array(ChatServiceTier).optional(),
   // What it takes at once, in tokens, where the agent tells. Older cores leave it out.
   contextWindow: z.number().int().positive().nullable().optional(),
   // What running it costs, in the agent's own words (CodeArts' `0.12x`), not a price per token.

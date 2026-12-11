@@ -168,6 +168,8 @@ function forkTakeover(agent: AgentKind, fork: ForkPoint, decision: RouteDecision
 type OpeningChat = { sessionId: string; stop: Promise<void> | null; abort: AbortController }
 type PendingLaunch = { agent: AgentKind; opening: OpeningChat | null; finished: Promise<void>; cancel?: Rejection }
 type CatalogCacheEntry = {
+  // The active account it was listed for, where an agent's speed tiers depend on it.
+  account?: string
   promise: Promise<ChatCatalog | null>
   // Timestamp (ms) of the probe or stage start that produced this catalog, compared against config mtime.
   observedAt: number
@@ -263,6 +265,7 @@ export class ConversationService {
   private promptSuggestions = false
   private userBrowser: boolean | undefined
   private userTodos = true
+  private claudeAutoCompactWindow: number | null = null
   private isolatedHistory: Record<string, boolean> = {}
   private knowledgeBase: KnowledgeBase | null = null
   private readonly worktreesRoot: WorktreeRoots | null
@@ -461,6 +464,11 @@ export class ConversationService {
 
   setUserTodos(enabled: boolean): void {
     this.userTodos = enabled
+  }
+
+  // Read at each start; null leaves Claude Code's own default.
+  setClaudeAutoCompactWindow(tokens: number | null): void {
+    this.claudeAutoCompactWindow = tokens
   }
 
   setIsolatedHistory(enabled: Record<string, boolean>): void {
@@ -1004,7 +1012,7 @@ export class ConversationService {
     agent: AgentKind,
     projectPaths: readonly string[],
     allowBypass?: boolean,
-    start: { permissionMode?: string; model?: string; effort?: string; worktree?: boolean; branch?: string; deferStart?: boolean; deferWorkspace?: boolean; helperOf?: string; modelProvider?: string; profile?: AgentProfile; parentId?: string; callId?: string; readOnly?: boolean; readOnlyByInstruction?: boolean; referencePaths?: readonly string[]; unlisted?: boolean; investigation?: { source: TaskSource; title: string; automaticId?: string } ; channel?: ConversationChannel; title?: string; account?: string; projectGroupPath?: string; codingRulesDisabled?: boolean; codingRuleIds?: readonly string[] } = {},
+    start: { permissionMode?: string; model?: string; effort?: string; serviceTier?: string; worktree?: boolean; branch?: string; deferStart?: boolean; deferWorkspace?: boolean; helperOf?: string; modelProvider?: string; profile?: AgentProfile; parentId?: string; callId?: string; readOnly?: boolean; readOnlyByInstruction?: boolean; referencePaths?: readonly string[]; unlisted?: boolean; investigation?: { source: TaskSource; title: string; automaticId?: string } ; channel?: ConversationChannel; title?: string; account?: string; projectGroupPath?: string; codingRulesDisabled?: boolean; codingRuleIds?: readonly string[] } = {},
     routine: { id: string; title: string } | null = null,
     id: string = randomUUID(),
     discussion: { id: string; title: string } | null = null,
@@ -1103,7 +1111,9 @@ export class ConversationService {
     if (squad?.referencePaths?.length) this.store.setReferencePaths(id, squad.referencePaths)
     if (allowBypass !== undefined) this.store.setChatOptions(id, { allowBypass })
     if (permissionMode) this.store.setChatOptions(id, { permissionMode })
-    if (model || effort || start.account) this.store.setChatOptions(id, { [agent]: { model, effort, ...(start.account ? { account: start.account } : {}) } })
+    // Only a delegation picks a speed tier for now.
+    const serviceTier = start.callId ? start.serviceTier : undefined
+    if (model || effort || serviceTier || start.account) this.store.setChatOptions(id, { [agent]: { model, effort, ...(serviceTier ? { serviceTier } : {}), ...(start.account ? { account: start.account } : {}) } })
     // The paths as picked, not resolved: the same strings a task stores for them. Not a worktree
     // Antumi laid out for a delegated member (start.unlisted): no one picks that again.
     if (!start.unlisted) this.projects.remember(start.projectGroupPath ? [start.projectGroupPath] : picked)
@@ -2326,6 +2336,7 @@ export class ConversationService {
       ...(this.mcp ? { mcp: launch ? launch.mcp(this.mcp(id), agentStage) : this.mcp(id) } : {}),
       ...(userMcp.length ? { userMcp } : {}),
       ...(this.userBrowser === undefined ? {} : { userBrowser: this.userBrowser }),
+      ...(!current.channel && this.claudeAutoCompactWindow !== null ? { claudeAutoCompactWindow: this.claudeAutoCompactWindow } : {}),
       todos: this.userTodos && !current.discussionId && !current.parentConversationId,
       // Delegated sub-conversations still show their own step progress, while group panelists only chat.
       stepProgress: !current.discussionId,
@@ -2730,7 +2741,7 @@ export class ConversationService {
   // the provider no longer serves is dropped, so the stage starts on its default model rather than
   // fail, and its effort goes too unless that model takes it. Never another provider's or the
   // agent's own account: the stage stays on its provider's models.
-  private rememberedOnProvider(remembered: { model?: string; effort?: string } | undefined, offered: readonly ChatModel[] | undefined, adapter?: AgentAdapter): { preferred: { model?: string; effort?: string }; dropped: string | null; instead: string | null } {
+  private rememberedOnProvider(remembered: { model?: string; effort?: string; serviceTier?: string } | undefined, offered: readonly ChatModel[] | undefined, adapter?: AgentAdapter): { preferred: { model?: string; effort?: string; serviceTier?: string }; dropped: string | null; instead: string | null } {
     const preferred = remembered ?? {}
     if (!offered || !preferred.model) return { preferred, dropped: null, instead: null }
     const matched = offered.find((model) => model.id === preferred.model) ?? adapter?.matchProviderModel?.(preferred.model, offered)
@@ -3037,13 +3048,14 @@ export class ConversationService {
   }
 
   private resolveNativeCatalog(agent: AgentKind, adapter: AgentAdapter, configModifiedAt: number | null, refresh: boolean): Promise<ChatCatalog | null> {
+    const account = agentDescriptor(agent).capabilities.serviceTiers ? this.accounts?.activeOf(agent) : undefined
     if (refresh) {
       // Re-invalidate after awaiting stat so an interleaved non-refresh probe cannot hijack an explicit refresh.
       this.invalidateCli(agent)
     } else {
       const known = this.catalogs.get(agent)
       if (known) {
-        if (configModifiedAt === null || configModifiedAt < known.observedAt) return known.promise
+        if (known.account === account && (configModifiedAt === null || configModifiedAt < known.observedAt)) return known.promise
         this.invalidateCli(agent)
       }
     }
@@ -3057,6 +3069,7 @@ export class ConversationService {
     }
     const probedAt = Date.now()
     const entry: CatalogCacheEntry = {
+      account,
       promise: Promise.resolve(null),
       // Advance past configModifiedAt on probes so same-ms edits or ahead-of-clock mtimes reuse the probe instead of looping.
       observedAt: found ? found.startedAt : configModifiedAt !== null ? Math.max(probedAt, configModifiedAt + 1) : probedAt
@@ -3206,6 +3219,10 @@ export class ConversationService {
     if (configModifiedAt !== null && configModifiedAt >= stage.startedAt) return null
     const conversation = this.store.get(stage.conversationId)
     const catalog = conversation ? catalogOf(this.chats.items(this.chatStage(this.withChat(conversation), stage))) : null
+    // Speed tiers are the account's: another account's chat, or one listed before Codex advertised
+    // them, is asked again.
+    if (agentDescriptor(agent).capabilities.serviceTiers &&
+      ((stage.account ?? undefined) !== this.accounts?.activeOf(agent) || !catalog?.models.some((model) => model.serviceTiers))) return null
     return catalog ? { catalog, startedAt: stage.startedAt } : null
   }
 
@@ -3238,10 +3255,12 @@ export class ConversationService {
     this.noteEfforts(agent, catalog.models)
     const active = this.store.activeStage(conversationId)
     if (!active || active.route || Boolean(active.isolatedHistory) !== Boolean(this.isolatedHistory[agent]) || agentDescriptor(agent).partialStageCatalog) return
+    const account = agentDescriptor(agent).capabilities.serviceTiers ? this.accounts?.activeOf(agent) : undefined
+    if (account !== undefined && active.account !== account) return
     const existing = this.catalogs.get(agent)
     // Do not let an older running stage overwrite a fresher probe or newer stage's catalog.
     if (existing && existing.observedAt > active.startedAt) return
-    this.catalogs.set(agent, { promise: Promise.resolve(catalog), observedAt: active.startedAt })
+    this.catalogs.set(agent, { promise: Promise.resolve(catalog), observedAt: active.startedAt, account })
   }
 
   // Lists read a small saved summary instead of replaying every conversation's chat log.
