@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractFrontmatter } from './markdown-frontmatter'
+import { extractFrontmatter, splitFrontmatter } from './markdown-frontmatter'
 
 describe('extractFrontmatter', () => {
   it('extracts YAML mappings with primitives, lists, empty arrays, and nested objects', () => {
@@ -146,6 +146,21 @@ describe('extractFrontmatter', () => {
     const huge = `---\nbody: ${'x'.repeat(20000)}\n---\n# Heading`
     for (const sample of [hr, setext, empty, invalid, array, huge]) {
       expect(extractFrontmatter(sample)).toEqual({ entries: [], body: sample })
+    }
+  })
+})
+
+describe('splitFrontmatter', () => {
+  it('lowercases keys, reads lenient values and CRLF, and keeps the body', () => {
+    const result = splitFrontmatter('---\r\nName: reviewer\r\ndescription: Use when: reviewing\r\nname: last\r\n---\r\nBody')
+    expect({ ...result.fields }).toEqual({ name: 'last', description: 'Use when: reviewing' })
+    expect(result).toMatchObject({ body: 'Body', emptyFence: false })
+  })
+
+  it('separates the body after an empty fence and leaves other text whole', () => {
+    expect(splitFrontmatter('---\n\n---\nBody')).toMatchObject({ body: 'Body', emptyFence: true })
+    for (const text of ['Body', '---\nno closing', '---\n- one\n---\nBody', '---\nname: [unclosed\n---\nBody']) {
+      expect(splitFrontmatter(text)).toMatchObject({ body: text, emptyFence: false })
     }
   })
 })

@@ -9,13 +9,12 @@ export type FrontmatterEntry = {
   value: FrontmatterValue
 }
 
-// Bound the scan so a large Markdown file starting with a horizontal rule cannot trigger backtracking or a huge YAML parse.
+// Bound the preview's scan so a large Markdown file starting with a horizontal rule cannot trigger a huge YAML parse.
 const MAX_FRONTMATTER_CHARS = 16384
-const FRONTMATTER = /^(?:\uFEFF)?---[ \t]*\r?\n(?![ \t]*\r?\n)([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/
 
 // Claude Code accepts unquoted top-level values that strict YAML rejects, such as the
 // `description: Use this agent when ... Examples: <example>Context: ...` it writes itself.
-export function quotePlainTopLevelValues(raw: string): string {
+function quotePlainTopLevelValues(raw: string): string {
   return raw.split('\n').map((line) => {
     const match = /^([A-Za-z_][\w-]*):[ \t]+(.*?)\s*$/.exec(line)
     const value = match?.[2] ?? ''
@@ -53,30 +52,59 @@ function formatValue(value: unknown): FrontmatterValue {
   return { kind: 'text', text: YAML.stringify(value).trim() }
 }
 
+// The block a document opens with, between a `---` line and the next `---` or `...` line.
+export function frontmatterFence(text: string): { raw: string; body: string } | null {
+  const open = /^\uFEFF?---[ \t]*(?:\r?\n|$)/.exec(text)
+  if (!open) return null
+  const close = /^(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/gm
+  close.lastIndex = open[0].length
+  const end = close.exec(text)
+  if (!end) return null
+  return { raw: text.slice(open[0].length, end.index).replace(/\r?\n$/, ''), body: text.slice(end.index + end[0].length) }
+}
+
 function parseMapping(raw: string): Record<string, unknown> | null {
-  const doc = YAML.parseDocument(raw, { logLevel: 'silent' })
-  if (doc.errors.length > 0) return null
-  const parsed: unknown = doc.toJS({ maxAliasCount: 25 })
-  return isPlainObject(parsed) ? parsed : null
+  try {
+    const doc = YAML.parseDocument(raw, { logLevel: 'silent', uniqueKeys: false })
+    if (doc.errors.length > 0) return null
+    const parsed: unknown = doc.toJS({ maxAliasCount: 25 })
+    return isPlainObject(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+// Strict YAML first, then with plain top-level values quoted; null unless it is a mapping.
+export function parseFrontmatter(raw: string): Record<string, unknown> | null {
+  return parseMapping(raw) ?? parseMapping(quotePlainTopLevelValues(raw))
+}
+
+// For imports: keys lowercased, and an empty fence still separates the body.
+export function splitFrontmatter(text: string): { fields: Record<string, unknown>; body: string; emptyFence: boolean } {
+  const fields: Record<string, unknown> = Object.create(null)
+  const fence = frontmatterFence(text)
+  if (!fence) return { fields, body: text, emptyFence: false }
+  if (!fence.raw.trim()) return { fields, body: fence.body, emptyFence: true }
+  const parsed = parseFrontmatter(fence.raw)
+  if (!parsed) return { fields, body: text, emptyFence: false }
+  for (const [key, value] of Object.entries(parsed)) fields[key.toLowerCase()] = value
+  return { fields, body: fence.body, emptyFence: false }
 }
 
 // Extracts a leading YAML mapping so files like SKILL.md or notes do not turn `---` into a setext heading.
 export function extractFrontmatter(text: string): { entries: readonly FrontmatterEntry[]; body: string } {
+  const untouched = { entries: [], body: text }
   const head = text.length > MAX_FRONTMATTER_CHARS ? text.slice(0, MAX_FRONTMATTER_CHARS) : text
-  const match = FRONTMATTER.exec(head)
-  if (!match) return { entries: [], body: text }
-  // Reject a truncated match at the 16 KiB boundary that did not reach a real newline or real EOF.
-  if (match[0].length < text.length && !match[0].endsWith('\n')) return { entries: [], body: text }
-  try {
-    const raw = match[1] ?? ''
-    const parsed = parseMapping(raw) ?? parseMapping(quotePlainTopLevelValues(raw))
-    if (!parsed) return { entries: [], body: text }
-    const entries = Object.entries(parsed)
-      .filter(([key]) => key.trim().length > 0)
-      .map(([key, value]) => ({ key, value: formatValue(value) }))
-    if (entries.length === 0) return { entries: [], body: text }
-    return { entries, body: text.slice(match[0].length) }
-  } catch {
-    return { entries: [], body: text }
-  }
+  const fence = frontmatterFence(head)
+  // A rule followed by a blank line is Markdown, and an empty block shows nothing.
+  if (!fence || !fence.raw.trim() || /^[ \t]*\r?\n/.test(fence.raw)) return untouched
+  // A closing line cut at the scan boundary is not a real one.
+  if (head.length < text.length && !fence.body && !head.endsWith('\n')) return untouched
+  const parsed = parseFrontmatter(fence.raw)
+  if (!parsed) return untouched
+  const entries = Object.entries(parsed)
+    .filter(([key]) => key.trim().length > 0)
+    .map(([key, value]) => ({ key, value: formatValue(value) }))
+  if (entries.length === 0) return untouched
+  return { entries, body: text.slice(head.length - fence.body.length) }
 }
