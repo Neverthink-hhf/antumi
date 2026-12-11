@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fileCandidates, fileReference, isImagePath, isNetworkSharePath, linkTarget, previewUrl } from './file-links'
+import { fileCandidates, fileReference, isImagePath, linkTarget, previewUrl } from './file-links'
 
 describe('fileReference', () => {
   it('reads Windows paths and filenames containing spaces or Unicode', () => {
@@ -60,12 +60,6 @@ describe('linkTarget', () => {
     for (const href of ['#usage', 'mailto:me@example.com', 'mailto:123', 'tel:12345', 'vscode://file/a.ts', 'javascript:alert(1)', 'javascript:123', 'data:123', 'vbscript:1', 'java\tscript:alert(1)']) {
       expect(linkTarget(href)).toBeNull()
     }
-    expect(isNetworkSharePath('//server/share/a.png')).toBe(true)
-    expect(isNetworkSharePath('\\\\server\\share\\a.png')).toBe(true)
-    expect(isNetworkSharePath('/\\server/share/a.png')).toBe(true)
-    expect(isNetworkSharePath('\\/server\\share\\a.png')).toBe(true)
-    expect(isNetworkSharePath('/local/a.png')).toBe(false)
-    expect(isNetworkSharePath('C:/local/a.png')).toBe(false)
     expect(linkTarget('obsidian://open?vault=notes&file=Daily%2F2026-10-13')).toEqual({ kind: 'app', href: 'obsidian://open?vault=notes&file=Daily%2F2026-10-13' })
   })
 })

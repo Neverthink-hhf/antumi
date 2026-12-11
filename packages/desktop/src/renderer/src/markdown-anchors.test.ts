@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Markdown from 'react-markdown'
 import { describe, expect, it, vi } from 'vitest'
 import { findMarkdownAnchor, headingSlug, type AnchorElement } from './markdown-anchors'
-import { fileRehypePlugins, fileRemarkPlugins } from './components/FileMarkdown'
+import { fileRehypePlugins, fileRemarkPlugins, fileRemarkRehypeOptions } from './components/FileMarkdown'
 
 vi.hoisted(() => {
   vi.stubGlobal('window', { antumi: undefined, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
@@ -31,48 +31,43 @@ describe('headingSlug', () => {
 })
 
 describe('rehypeHeadingAnchors', () => {
-  it('adds unique scoped data-anchor attributes and keeps manual IDs prefixed', () => {
+  it('gives headings unique prefixed ids and keeps manual ones', () => {
     const html = renderToStaticMarkup(createElement(Markdown, {
       remarkPlugins: fileRemarkPlugins,
+      remarkRehypeOptions: fileRemarkRehypeOptions,
       rehypePlugins: fileRehypePlugins
-    }, '# Notes\n\n## Notes\n\n## Notes-1\n\n### Hello<br>World\n\n<a id="custom"></a>\n\n## ???'))
-    expect(html).toContain('<h1 data-anchor="notes">Notes</h1>')
-    expect(html).toContain('<h2 data-anchor="notes-1">Notes</h2>')
-    expect(html).toContain('<h2 data-anchor="notes-1-1">Notes-1</h2>')
-    expect(html).toContain('<h3 data-anchor="hello-world">Hello<br/>World</h3>')
+    }, '# Notes\n\n## Notes\n\n## Notes-1\n\n### Hello<br>World\n\n<a id="custom"></a>\n\n<h2 id="mine">Mine</h2>\n\n## ???'))
+    expect(html).toContain('<h1 id="user-content-notes">Notes</h1>')
+    expect(html).toContain('<h2 id="user-content-notes-1">Notes</h2>')
+    expect(html).toContain('<h2 id="user-content-notes-1-1">Notes-1</h2>')
+    expect(html).toContain('<h3 id="user-content-hello-world">Hello<br/>World</h3>')
     expect(html).toContain('id="user-content-custom"')
+    expect(html).toContain('<h2 id="user-content-mine">Mine</h2>')
     expect(html).toContain('<h2>???</h2>')
   })
 })
 
 describe('findMarkdownAnchor', () => {
-  it('matches data-anchor, encoded CJK fragments, case-insensitive fallbacks, and sanitized IDs', () => {
-    const quick = fakeElement({ tag: 'h2', 'data-anchor': 'quick-start' })
-    const cjk = fakeElement({ tag: 'h2', 'data-anchor': '快速开始' })
-    const manual = fakeElement({ tag: 'a', id: 'user-content-custom' })
-    const footnote = fakeElement({ tag: 'li', id: 'user-content-user-content-fn-1' })
-    const legacy = fakeElement({ tag: 'a', name: 'user-content-legacy' })
-    const root = fakeRoot([quick, cjk, manual, footnote, legacy])
+  it('finds prefixed ids by their bare name, encoded CJK and other case, and exact ids', () => {
+    const quick = fakeElement({ tag: 'h2', id: 'user-content-quick-start' })
+    const cjk = fakeElement({ tag: 'h2', id: 'user-content-快速开始' })
+    const footnote = fakeElement({ tag: 'li', id: 'user-content-fn-1' })
+    const root = fakeRoot([quick, cjk, footnote])
 
     expect(findMarkdownAnchor(root, '#quick-start')).toBe(quick)
     expect(findMarkdownAnchor(root, 'Quick-Start')).toBe(quick)
     expect(findMarkdownAnchor(root, '#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B')).toBe(cjk)
-    expect(findMarkdownAnchor(root, '#custom')).toBe(manual)
+    expect(findMarkdownAnchor(root, '#fn-1')).toBe(footnote)
     expect(findMarkdownAnchor(root, '#user-content-fn-1')).toBe(footnote)
-    expect(findMarkdownAnchor(root, '#legacy')).toBe(legacy)
     expect(findMarkdownAnchor(root, '')).toBeNull()
     expect(findMarkdownAnchor(root, '#')).toBeNull()
     expect(findMarkdownAnchor(root, '#missing')).toBeNull()
     expect(findMarkdownAnchor(root, '#%E0%A4%A')).toBeNull()
   })
 
-  it('prefers direct heading anchors over sanitized user-content- compatibility matches', () => {
-    const plainHeading = fakeElement({ tag: 'h2', 'data-anchor': 'foo' })
-    const manualAnchor = fakeElement({ tag: 'a', id: 'user-content-foo' })
-    const literalPrefixedHeading = fakeElement({ tag: 'h2', 'data-anchor': 'user-content-foo' })
-    const root = fakeRoot([plainHeading, manualAnchor, literalPrefixedHeading])
-
-    expect(findMarkdownAnchor(root, '#foo')).toBe(plainHeading)
-    expect(findMarkdownAnchor(root, '#user-content-foo')).toBe(literalPrefixedHeading)
+  it('prefers the prefixed id over an exact one', () => {
+    const heading = fakeElement({ tag: 'h2', id: 'user-content-foo' })
+    const literal = fakeElement({ tag: 'h2', id: 'foo' })
+    expect(findMarkdownAnchor(fakeRoot([literal, heading]), '#foo')).toBe(heading)
   })
 })

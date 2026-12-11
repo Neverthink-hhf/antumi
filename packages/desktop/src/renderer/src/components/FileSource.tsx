@@ -88,33 +88,6 @@ export type FileSourceHandle = { search(): void; save(): void }
 // `disk`: the file changed on disk under unsaved edits; `conflict`: a save found it changed.
 type Notice = 'disk' | 'conflict' | null
 
-export type FileReloadGuard = {
-  bump(): void
-  begin(): number
-  isCurrent(token: number): boolean
-}
-
-export function createFileReloadGuard(): FileReloadGuard {
-  let revision = 0
-  return {
-    bump: () => { revision += 1 },
-    begin: () => ++revision,
-    isCurrent: (token: number) => revision === token
-  }
-}
-
-export async function runGuardedFileReload<T>(
-  guard: FileReloadGuard,
-  read: () => Promise<T>,
-  apply: (result: T) => void
-): Promise<boolean> {
-  const token = guard.begin()
-  const result = await read()
-  if (!guard.isCurrent(token)) return false
-  apply(result)
-  return true
-}
-
 export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
   scope: FileScope; tab: FileTab; disk: FileDisk; wrap: boolean; writable: boolean; preview: boolean; ref?: Ref<FileSourceHandle>
 }) {
@@ -127,7 +100,8 @@ export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
   const conversationId = useFileQuoteTarget(scope)
   const saveKey = useShortcutLabel('save-file')
   const editor = useRef<EditorView | null>(null)
-  const reloadGuard = useRef(createFileReloadGuard())
+  // Moves on with every newer read or save, so a reload's read that lost the race is dropped.
+  const revision = useRef(0)
   const base = useRef<{ text: string; doc: Text | null; mtimeMs: number | null }>({ text: disk.text, doc: null, mtimeMs: disk.mtimeMs })
   const [menu, setMenu] = useState<{ at: MenuPoint; selected: string; text: string; quote: string | null } | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
@@ -163,7 +137,7 @@ export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
     setSaving(false)
     if (!result || editor.current !== view) return
     if (result.kind === 'conflict') { setNotice('conflict'); return }
-    reloadGuard.current.bump()
+    revision.current += 1
     setBase(text, result.mtimeMs)
     setNotice(null)
     if (!syncDirty(view)) dropFileDraft(key, path)
@@ -175,19 +149,15 @@ export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
   const reload = async () => {
     const view = editor.current
     if (!view) return
-    await runGuardedFileReload(
-      reloadGuard.current,
-      () => perform((rpc) => rpc.call('files.read', { ...fileScopeParams(scope), path })),
-      (read) => {
-        if (read?.kind !== 'text' || editor.current !== view) return
-        setBase(read.text, read.mtimeMs ?? null)
-        replace(view, read.text)
-        setPreviewText(read.text)
-        setNotice(null)
-        syncDirty(view)
-        dropFileDraft(key, path)
-      }
-    )
+    const asked = ++revision.current
+    const read = await perform((rpc) => rpc.call('files.read', { ...fileScopeParams(scope), path }))
+    if (read?.kind !== 'text' || editor.current !== view || revision.current !== asked) return
+    setBase(read.text, read.mtimeMs ?? null)
+    replace(view, read.text)
+    setPreviewText(read.text)
+    setNotice(null)
+    syncDirty(view)
+    dropFileDraft(key, path)
   }
 
   useImperativeHandle(ref, () => ({
@@ -240,7 +210,7 @@ export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
       if (current) view.dispatch({ effects: language.reconfigure(support) })
     }).catch(() => {})
     return () => {
-      reloadGuard.current.bump()
+      revision.current += 1
       releaseDraft()
       current = false
       cancelAnimationFrame(restore)
@@ -256,7 +226,7 @@ export function FileSource({ scope, tab, disk, wrap, writable, preview, ref }: {
 
   // A fresh read: taken as is under no edits, else only noted, so typing is never thrown away.
   useEffect(() => {
-    reloadGuard.current.bump()
+    revision.current += 1
     const view = editor.current
     if (!view) return
     if (view.state.sliceDoc() === disk.text) {

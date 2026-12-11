@@ -69,7 +69,9 @@ const schema: typeof defaultSchema = {
   }
 }
 const sanitizeFile = () => rehypeSanitize(schema)
-export const fileRehypePlugins = [rehypeRaw, rehypePreserveFileLinks, sanitizeFile, rehypeHeadingAnchors, rehypeMath, rehypeHighlight]
+export const fileRehypePlugins = [rehypeRaw, rehypePreserveFileLinks, rehypeHeadingAnchors, sanitizeFile, rehypeMath, rehypeHighlight]
+// rehype-sanitize prefixes ids itself; a second prefix from remark-rehype would break footnote links.
+export const fileRemarkRehypeOptions = { clobberPrefix: '' }
 
 type FileMarkdownScope = {
   file: ResolvedFile
@@ -125,17 +127,16 @@ const components: Components = {
     const footnoteRef = node?.properties.dataFootnoteRef !== undefined ? '' : undefined
     const footnoteBackref = node?.properties.dataFootnoteBackref !== undefined ? '' : undefined
     const anchorId = id ?? legacyName
-    const anchorAlias = id && legacyName && legacyName !== id ? legacyName : undefined
     const rawHref = href || fileHref
     const reference = context && rawHref ? markdownFileReference(rawHref, context.file.path) : null
     if (context && reference) {
-      return <button type="button" id={anchorId} data-anchor-alias={anchorAlias} className="chat-link" title={reference.path} onClick={() => void showChatFile(context.scope, reference)}>{children}</button>
+      return <button type="button" id={anchorId} className="chat-link" title={reference.path} onClick={() => void showChatFile(context.scope, reference)}>{children}</button>
     }
     if (href?.startsWith('#')) {
       return <a
         href={href}
         id={anchorId}
-        data-anchor-alias={anchorAlias}
+       
         title={title}
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
@@ -145,9 +146,9 @@ const components: Components = {
       >{children}</a>
     }
     if (!href) {
-      return <a id={anchorId} data-anchor-alias={anchorAlias} title={title}>{children}</a>
+      return <a id={anchorId} title={title}>{children}</a>
     }
-    return <a href={href} id={anchorId} data-anchor-alias={anchorAlias} title={title} target="_blank" rel="noreferrer">{children}</a>
+    return <a href={href} id={anchorId} title={title} target="_blank" rel="noreferrer">{children}</a>
   },
   img: ({ node, src, alt, width, height }) => {
     const context = useContext(FileMarkdownContext)
@@ -169,7 +170,7 @@ export function FileMarkdown({ text, file, scope, theme = 'default', packs = [],
   const surface = useRef<HTMLDivElement>(null)
   return <MarkdownSurface ref={surface} className="file-markdown" theme={theme} packs={packs} reading={reading}>
     <FileMarkdownContext.Provider value={{ file, scope, surface }}>
-      <Markdown remarkPlugins={fileRemarkPlugins} rehypePlugins={fileRehypePlugins} components={components}>{text}</Markdown>
+      <Markdown remarkPlugins={fileRemarkPlugins} remarkRehypeOptions={fileRemarkRehypeOptions} rehypePlugins={fileRehypePlugins} components={components}>{text}</Markdown>
     </FileMarkdownContext.Provider>
   </MarkdownSurface>
 }
